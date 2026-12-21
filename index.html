@@ -16,6 +16,7 @@
   input,select{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .drow{border:1px solid #E3E6EA;border-radius:8px;padding:10px;margin-top:10px}
+  .ket{width:100%;box-sizing:border-box;min-height:70px;padding:11px;font-size:16px;font-family:inherit;border:1px solid #ccc;border-radius:8px;resize:vertical}
   .btn{display:block;width:100%;padding:13px;margin-top:12px;border:0;border-radius:8px;background:#1D4E89;color:#fff;font-size:16px;font-weight:bold}
   .btn:disabled{opacity:.5}
   .btn.o{background:#fff;color:#1D4E89;border:1px solid #1D4E89}
@@ -114,7 +115,7 @@ function buatBaris(dv, dt, ket) {
       '<div><label>Divisi</label><select class="dv"></select></div>' +
       '<div><label>Down Time (menit)</label><input class="dt" type="text" inputmode="numeric" placeholder="contoh: 23"></div>' +
     '</div>' +
-    '<label>Keterangan</label><input class="ket" type="text" placeholder="Tulis keterangan">' +
+    '<label>Keterangan</label><textarea class="ket" rows="3" placeholder="Tulis keterangan"></textarea>' +
     '<button type="button" class="btn o sm">Hapus divisi ini</button>';
 
   div.querySelector('.dv').innerHTML = '<option value="">- pilih -</option>' + DIVISI_LIST.map(function (v) {
