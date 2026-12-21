@@ -16,6 +16,7 @@
   .btn.o{background:#fff;color:#1D4E89;border:1px solid #1D4E89}
   .bad{color:#B91C1C;font-weight:bold}.ok{color:#157F3C;font-weight:bold}
   #msg{margin-top:10px;font-size:14px;min-height:18px}
+  .hide{display:none}
 </style>
 </head>
 <body>
@@ -28,7 +29,7 @@
   <div class="row2">
     <div>
       <label>Shift</label>
-      <select id="shift">
+      <select id="shift" onchange="gantiShift()">
         <option value="">- pilih -</option>
         <option value="1">1</option><option value="2">2</option><option value="3">3</option>
       </select>
@@ -45,12 +46,18 @@
   <label>Keterangan</label>
   <textarea id="ket" rows="3" placeholder="Tulis keterangan kerusakan / kejadian"></textarea>
 
-  <label>Nama 1 (wajib)</label>
-  <select id="nama1"></select>
-  <label>Nama 2</label>
-  <select id="nama2"></select>
-  <label>Nama 3</label>
-  <select id="nama3"></select>
+  <div id="wrapNama1" class="hide">
+    <label>Nama 1</label>
+    <select id="nama1"></select>
+  </div>
+  <div id="wrapNama2" class="hide">
+    <label>Nama 2</label>
+    <select id="nama2"></select>
+  </div>
+  <div id="wrapNama3" class="hide">
+    <label>Nama 3</label>
+    <select id="nama3"></select>
+  </div>
 
   <button id="btnSimpan" class="btn" onclick="simpan()">Simpan</button>
   <button class="btn o" onclick="kosongkan()">Kosongkan Form</button>
@@ -77,33 +84,45 @@ function isiOpsi(id, list, kosong) {
   }).join('');
 }
 
+// Hanya dropdown nama sesuai shift yang tampil
+function gantiShift() {
+  var s = $('shift').value;
+  $('wrapNama1').classList.toggle('hide', s !== '1');
+  $('wrapNama2').classList.toggle('hide', s !== '2');
+  $('wrapNama3').classList.toggle('hide', s !== '3');
+  ['nama1', 'nama2', 'nama3'].forEach(function (id) { $(id).value = ''; });
+}
+
 function init() {
   $('tgl').value = hariIni();
   api({ action: 'init' }).then(function (r) {
     if (!r.ok) { msg('Gagal memuat daftar: ' + (r.error || ''), 'bad'); return; }
     isiOpsi('divisi', r.divisi, '- pilih -');
     isiOpsi('nama1', r.operator, '- pilih -');
-    isiOpsi('nama2', r.operator, '- tidak ada -');
-    isiOpsi('nama3', r.operator, '- tidak ada -');
+    isiOpsi('nama2', r.operator, '- pilih -');
+    isiOpsi('nama3', r.operator, '- pilih -');
   }).catch(function (e) { msg('Gagal memuat: ' + e.message, 'bad'); });
+  gantiShift();
 }
 
 function simpan() {
+  var shift = $('shift').value;
+  var namaAktif = shift === '1' ? $('nama1').value : shift === '2' ? $('nama2').value : shift === '3' ? $('nama3').value : '';
   var d = {
     tanggal: $('tgl').value,
-    shift: $('shift').value,
+    shift: shift,
     divisi: $('divisi').value,
     downtime: $('downtime').value.trim(),
     keterangan: $('ket').value.trim(),
-    nama1: $('nama1').value,
-    nama2: $('nama2').value,
-    nama3: $('nama3').value
+    nama1: shift === '1' ? namaAktif : '',
+    nama2: shift === '2' ? namaAktif : '',
+    nama3: shift === '3' ? namaAktif : ''
   };
   if (!d.tanggal) { msg('Tanggal belum diisi.', 'bad'); return; }
   if (!d.shift) { msg('Shift belum dipilih.', 'bad'); return; }
   if (!d.divisi) { msg('Divisi belum dipilih.', 'bad'); return; }
   if (!/^\d+$/.test(d.downtime)) { msg('Down time harus angka menit saja (contoh: 23).', 'bad'); return; }
-  if (!d.nama1) { msg('Nama 1 belum dipilih.', 'bad'); return; }
+  if (!namaAktif) { msg('Nama untuk shift ' + shift + ' belum dipilih.', 'bad'); return; }
 
   $('btnSimpan').disabled = true;
   msg('Menyimpan...', '');
@@ -111,7 +130,6 @@ function simpan() {
     $('btnSimpan').disabled = false;
     if (r.ok) {
       msg('✅ Tersimpan (baris ' + r.baris + ', ' + d.downtime + ' menit, ' + d.divisi + ').', 'ok');
-      // Tanggal, shift, dan nama tetap, supaya input berikutnya cepat
       $('downtime').value = '';
       $('ket').value = '';
       $('divisi').value = '';
@@ -127,6 +145,7 @@ function simpan() {
 function kosongkan() {
   ['shift', 'divisi', 'downtime', 'ket', 'nama1', 'nama2', 'nama3'].forEach(function (id) { $(id).value = ''; });
   $('tgl').value = hariIni();
+  gantiShift();
   msg('Form dikosongkan.', 'ok');
 }
 
