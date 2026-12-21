@@ -13,12 +13,14 @@
   h1{font-size:18px;color:#1D4E89;margin:4px 0 12px}
   .card{background:#fff;border-radius:12px;padding:14px;max-width:460px;box-shadow:0 1px 3px #0002}
   label{display:block;font-size:12px;font-weight:bold;color:#5B6472;text-transform:uppercase;margin:10px 0 4px}
-  input,select,textarea{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
+  input,select{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .drow{border:1px solid #E3E6EA;border-radius:8px;padding:10px;margin-top:10px}
   .btn{display:block;width:100%;padding:13px;margin-top:12px;border:0;border-radius:8px;background:#1D4E89;color:#fff;font-size:16px;font-weight:bold}
   .btn:disabled{opacity:.5}
   .btn.o{background:#fff;color:#1D4E89;border:1px solid #1D4E89}
   .btn.wa{background:#25D366}
+  .btn.sm{padding:8px;font-size:14px;margin-top:8px}
   .bad{color:#B91C1C;font-weight:bold}.ok{color:#157F3C;font-weight:bold}
   #msg{margin-top:10px;font-size:14px;min-height:18px}
   .hide{display:none}
@@ -39,31 +41,22 @@
         <option value="1">1</option><option value="2">2</option><option value="3">3</option>
       </select>
     </div>
-    <div>
-      <label>Down Time (menit)</label>
-      <input id="downtime" type="text" inputmode="numeric" placeholder="contoh: 23"
-      oninput="this.value=this.value.replace(/\D/g,'')">
+    <div id="wrapNama1" class="hide">
+      <label>Nama</label>
+      <select id="nama1"></select>
+    </div>
+    <div id="wrapNama2" class="hide">
+      <label>Nama</label>
+      <select id="nama2"></select>
+    </div>
+    <div id="wrapNama3" class="hide">
+      <label>Nama</label>
+      <select id="nama3"></select>
     </div>
   </div>
 
-  <label>Divisi</label>
-  <select id="divisi"><option value="">- memuat daftar -</option></select>
-
-  <label>Keterangan</label>
-  <textarea id="ket" rows="3" placeholder="Tulis keterangan kerusakan / kejadian"></textarea>
-
-  <div id="wrapNama1" class="hide">
-    <label>Nama 1</label>
-    <select id="nama1"></select>
-  </div>
-  <div id="wrapNama2" class="hide">
-    <label>Nama 2</label>
-    <select id="nama2"></select>
-  </div>
-  <div id="wrapNama3" class="hide">
-    <label>Nama 3</label>
-    <select id="nama3"></select>
-  </div>
+  <div id="rows"></div>
+  <button type="button" class="btn o" onclick="tambahBaris()">+ Tambah divisi</button>
 
   <button id="btnSimpan" class="btn" onclick="simpan()">Simpan</button>
   <button id="btnShare" class="btn wa" onclick="shareWa()" disabled>Share WA</button>
@@ -75,6 +68,7 @@
 var URL_EXEC = 'https://script.google.com/macros/s/AKfycbxp5L0rGdC0ki2M18YjNnylr0aAOXDLCzW5k84fJhT7aCkdlFrPeOY2tH0b75MMjDJh/exec';
 var TEHNIK_KEY = 'tehnikLast';
 var TEHNIK_LAST = null;
+var DIVISI_LIST = [];
 
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -106,6 +100,66 @@ function gantiShift() {
   ['nama1', 'nama2', 'nama3'].forEach(function (id) { $(id).value = ''; });
 }
 
+function namaAktif() {
+  var s = $('shift').value;
+  return s === '1' ? $('nama1').value : s === '2' ? $('nama2').value : s === '3' ? $('nama3').value : '';
+}
+
+// Satu baris divisi: divisi, down time (angka saja), keterangan
+function buatBaris(dv, dt, ket) {
+  var div = document.createElement('div');
+  div.className = 'drow';
+  div.innerHTML =
+    '<div class="row2">' +
+      '<div><label>Divisi</label><select class="dv"></select></div>' +
+      '<div><label>Down Time (menit)</label><input class="dt" type="text" inputmode="numeric" placeholder="contoh: 23"></div>' +
+    '</div>' +
+    '<label>Keterangan</label><input class="ket" type="text" placeholder="Tulis keterangan">' +
+    '<button type="button" class="btn o sm">Hapus divisi ini</button>';
+
+  div.querySelector('.dv').innerHTML = '<option value="">- pilih -</option>' + DIVISI_LIST.map(function (v) {
+    return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+  }).join('');
+  div.querySelector('.dv').value = dv || '';
+  div.querySelector('.dt').value = dt || '';
+  div.querySelector('.ket').value = ket || '';
+
+  // Hanya angka: karakter selain 0-9 langsung dihapus, termasuk saat paste
+  div.querySelector('.dt').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '');
+  });
+  div.querySelector('.btn').onclick = function () { hapusBaris(div); };
+
+  $('rows').appendChild(div);
+}
+
+function tambahBaris() {
+  if (!DIVISI_LIST.length) { msg('Daftar divisi belum dimuat.', 'bad'); return; }
+  buatBaris('', '', '');
+}
+
+function hapusBaris(div) {
+  if ($('rows').children.length > 1) { div.remove(); return; }
+  div.querySelector('.dv').value = '';
+  div.querySelector('.dt').value = '';
+  div.querySelector('.ket').value = '';
+}
+
+function resetBaris() {
+  $('rows').innerHTML = '';
+  buatBaris('', '', '');
+}
+
+function ambilItems() {
+  return Array.prototype.map.call(document.querySelectorAll('#rows .drow'), function (div) {
+    return {
+      divisi: div.querySelector('.dv').value,
+      downtime: div.querySelector('.dt').value.trim(),
+      keterangan: div.querySelector('.ket').value.trim()
+    };
+  });
+}
+
 function simpanLokal() {
   try {
     if (TEHNIK_LAST) localStorage.setItem(TEHNIK_KEY, JSON.stringify(TEHNIK_LAST));
@@ -118,21 +172,25 @@ function pulihkanLokal() {
   try { raw = localStorage.getItem(TEHNIK_KEY); } catch (e) {}
   if (!raw) return;
   try {
-    TEHNIK_LAST = JSON.parse(raw);
-    $('btnShare').disabled = false;
+    var d = JSON.parse(raw);
+    if (d && d.items && d.items.length) {
+      TEHNIK_LAST = d;
+      $('btnShare').disabled = false;
+    }
   } catch (e) { TEHNIK_LAST = null; }
 }
 
 function shareWa() {
   if (!TEHNIK_LAST) { msg('Simpan dulu.', 'bad'); return; }
   var d = TEHNIK_LAST;
-  var namaAktif = d.shift === '1' ? d.nama1 : d.shift === '2' ? d.nama2 : d.nama3;
   var teks = '🛠 DOWN TIME TEHNIK\n' +
     'Tanggal: ' + tglIndo(d.tanggal) + ' | Shift: ' + d.shift + '\n' +
-    'Divisi: ' + d.divisi + '\n' +
-    'Down Time: ' + d.downtime + ' menit\n' +
-    'Keterangan: ' + (d.keterangan || '-') + '\n' +
-    'Nama: ' + namaAktif;
+    'Nama: ' + d.nama + '\n';
+  d.items.forEach(function (it, i) {
+    teks += '\n' + (i + 1) + '. ' + it.divisi + '\n' +
+      '   Down Time: ' + it.downtime + ' menit\n' +
+      '   Keterangan: ' + (it.keterangan || '-') + '\n';
+  });
   window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
   msg('WhatsApp dibuka.', 'ok');
 }
@@ -140,47 +198,47 @@ function shareWa() {
 function init() {
   $('tgl').value = hariIni();
   pulihkanLokal();
+  gantiShift();
   api({ action: 'init' }).then(function (r) {
     if (!r.ok) { msg('Gagal memuat daftar: ' + (r.error || ''), 'bad'); return; }
-    isiOpsi('divisi', r.divisi, '- pilih -');
+    DIVISI_LIST = r.divisi || [];
     isiOpsi('nama1', r.operator, '- pilih -');
     isiOpsi('nama2', r.operator, '- pilih -');
     isiOpsi('nama3', r.operator, '- pilih -');
+    resetBaris();
   }).catch(function (e) { msg('Gagal memuat: ' + e.message, 'bad'); });
-  gantiShift();
 }
 
 function simpan() {
   var shift = $('shift').value;
-  var namaAktif = shift === '1' ? $('nama1').value : shift === '2' ? $('nama2').value : shift === '3' ? $('nama3').value : '';
-  var d = {
-    tanggal: $('tgl').value,
-    shift: shift,
-    divisi: $('divisi').value,
-    downtime: $('downtime').value.trim(),
-    keterangan: $('ket').value.trim(),
-    nama1: shift === '1' ? namaAktif : '',
-    nama2: shift === '2' ? namaAktif : '',
-    nama3: shift === '3' ? namaAktif : ''
-  };
-  if (!d.tanggal) { msg('Tanggal belum diisi.', 'bad'); return; }
-  if (!d.shift) { msg('Shift belum dipilih.', 'bad'); return; }
-  if (!d.divisi) { msg('Divisi belum dipilih.', 'bad'); return; }
-  if (!/^\d+$/.test(d.downtime)) { msg('Down time harus angka menit saja (contoh: 23).', 'bad'); return; }
-  if (!namaAktif) { msg('Nama untuk shift ' + shift + ' belum dipilih.', 'bad'); return; }
+  var nama = namaAktif();
+  var tgl = $('tgl').value;
+  var items = ambilItems();
 
+  if (!tgl) { msg('Tanggal belum diisi.', 'bad'); return; }
+  if (!shift) { msg('Shift belum dipilih.', 'bad'); return; }
+  if (!nama) { msg('Nama untuk shift ' + shift + ' belum dipilih.', 'bad'); return; }
+
+  var sudah = {};
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i], no = i + 1;
+    if (!it.divisi) { msg('Baris ' + no + ': divisi belum dipilih.', 'bad'); return; }
+    if (!/^\d+$/.test(it.downtime)) { msg('Baris ' + no + ': down time harus angka menit (contoh: 23).', 'bad'); return; }
+    if (sudah[it.divisi]) { msg('Divisi "' + it.divisi + '" dobel. Pilih divisi lain atau hapus barisnya.', 'bad'); return; }
+    sudah[it.divisi] = true;
+  }
+
+  var d = { tanggal: tgl, shift: shift, nama: nama, items: items };
   $('btnSimpan').disabled = true;
-  msg('Menyimpan...', '');
+  msg('Menyimpan ' + items.length + ' divisi...', '');
   api({ action: 'simpan', payload: JSON.stringify(d) }).then(function (r) {
     $('btnSimpan').disabled = false;
     if (r.ok) {
       TEHNIK_LAST = d;
       simpanLokal();
       $('btnShare').disabled = false;
-      msg('✅ Tersimpan (baris ' + r.baris + ', ' + d.downtime + ' menit, ' + d.divisi + ').', 'ok');
-      $('downtime').value = '';
-      $('ket').value = '';
-      $('divisi').value = '';
+      msg('✅ Tersimpan ' + r.jumlah + ' divisi (mulai baris ' + r.baris + ').', 'ok');
+      resetBaris();
     } else {
       msg('❌ Gagal: ' + (r.error || 'tidak diketahui'), 'bad');
     }
@@ -191,12 +249,13 @@ function simpan() {
 }
 
 function kosongkan() {
-  ['shift', 'divisi', 'downtime', 'ket', 'nama1', 'nama2', 'nama3'].forEach(function (id) { $(id).value = ''; });
+  ['shift', 'nama1', 'nama2', 'nama3'].forEach(function (id) { $(id).value = ''; });
   $('tgl').value = hariIni();
+  gantiShift();
+  resetBaris();
   TEHNIK_LAST = null;
   simpanLokal();
   $('btnShare').disabled = true;
-  gantiShift();
   msg('Form dikosongkan.', 'ok');
 }
 
