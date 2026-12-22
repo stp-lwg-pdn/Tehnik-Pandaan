@@ -220,13 +220,10 @@ function simpan() {
   if (!shift) { msg('Shift belum dipilih.', 'bad'); return; }
   if (!nama) { msg('Nama untuk shift ' + shift + ' belum dipilih.', 'bad'); return; }
 
-  var sudah = {};
-  for (var i = 0; i < items.length; i++) {
+    for (var i = 0; i < items.length; i++) {
     var it = items[i], no = i + 1;
     if (!it.divisi) { msg('Baris ' + no + ': divisi belum dipilih.', 'bad'); return; }
     if (!/^\d+$/.test(it.downtime)) { msg('Baris ' + no + ': down time harus angka menit (contoh: 23).', 'bad'); return; }
-    if (sudah[it.divisi]) { msg('Divisi "' + it.divisi + '" dobel. Pilih divisi lain atau hapus barisnya.', 'bad'); return; }
-    sudah[it.divisi] = true;
   }
 
   var d = { tanggal: tgl, shift: shift, nama: nama, items: items };
