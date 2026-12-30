@@ -1,1 +1,1 @@
-# Tehnik-pdn
+# Teknik-pdn
